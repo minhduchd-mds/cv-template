@@ -1,5 +1,32 @@
 # CV Studio
 
+Một hồ sơ cho cả CV in và portfolio trên web.
+
+**Vue · Vite · A4**　·　[Trang dự án](https://minhduchd-mds.github.io/cv-studio/)　·　[CI](https://github.com/minhduchd-mds/cv-template/actions)　·　[Mở CV Studio](https://minhduchd-mds.github.io/cv-template/)
+
+## Trải nghiệm chính
+
+Nhập kinh nghiệm → Đổi mẫu trình bày → Kiểm tra trang A4.
+
+> Kiểm tra ngắt trang và dấu tiếng Việt trước khi xuất PDF.
+
+## Bắt đầu
+
+Sau khi chuẩn bị môi trường theo tài liệu bên dưới, chạy từ thư mục gốc.
+
+```sh
+npm ci
+npm run dev
+```
+
+## Cấu trúc chính
+
+[`src/`](src/)　·　[`public/`](public/)　·　[`tests/`](tests/)
+
+---
+
+## Tài liệu kỹ thuật
+
 A production-minded portfolio and resume system built with **Vue 3.5.42 + Vite 8.3.0**. One structured career profile can drive multiple A4 CV directions, five full-screen web identities and a marketing landing page without duplicating content.
 
 ## Production
