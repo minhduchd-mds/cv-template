@@ -3,7 +3,7 @@ name: CodeQL
 # Analyze changed application code on push/PR and scan the full project weekly.
 on:
   push:
-    branches: [master]
+    branches: [master, main]
     paths:
       - 'src/**'
       - 'public/**'

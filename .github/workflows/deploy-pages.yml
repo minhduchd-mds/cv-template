@@ -4,7 +4,7 @@ name: Deploy Vite to GitHub Pages
 # the Vue SFC entry, so only the built dist/ is published.
 on:
   push:
-    branches: [master]
+    branches: [master, main]
   workflow_dispatch:
 
 permissions:
@@ -14,7 +14,7 @@ permissions:
 
 # Do not let late-arriving old push events displace the latest HEAD run.
 # Each SHA gets an independent pipeline, while the deploy job below checks
-# that its SHA still matches current master before publishing.
+# that its SHA still matches current default branch before publishing.
 concurrency:
   group: pages-${{ github.sha }}
   cancel-in-progress: false
@@ -56,6 +56,7 @@ jobs:
           path: ./dist
 
   deploy:
+    if: github.ref_name == github.event.repository.default_branch
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -63,17 +64,17 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Verify deployment is the current master commit
+      - name: Verify deployment is the current default branch commit
         id: freshness
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          latest_sha="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/master" --jq '.object.sha')"
+          latest_sha="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/${GITHUB_REF_NAME}" --jq '.object.sha')"
           if [ "${latest_sha}" = "${GITHUB_SHA}" ]; then
             echo "current=true" >> "${GITHUB_OUTPUT}"
           else
             echo "current=false" >> "${GITHUB_OUTPUT}"
-            echo "Skipping stale Pages publish: current master is ${latest_sha}"
+            echo "Skipping stale Pages publish: current default branch is ${latest_sha}"
           fi
 
       - name: Deploy to GitHub Pages

@@ -79,7 +79,7 @@ GitHub Pages is the canonical and supported production deployment for this repos
 
 ## Quality and security gates
 
-The full quality gate includes frontend security linting, deterministic interview domain tests, Vite and compiled Interview Studio fallback builds, bundle budgets, responsive Playwright E2E, Lighthouse budgets and CodeQL. As of October 2026, CI runs on pushes and PRs; Pages deploys the validated `dist/` build on pushes to `master`. CodeQL scans changed application code and runs weekly.
+The full quality gate includes frontend security linting, deterministic interview domain tests, Vite and compiled Interview Studio fallback builds, bundle budgets, responsive Playwright E2E, Lighthouse budgets and CodeQL. As of October 2026, CI runs on pushes and PRs; Pages deploys the validated `dist/` build on pushes to the default branch (`master` or `main`). CodeQL scans changed application code and runs weekly.
 
 Application-level security includes safe image-source normalization and CI rejection of risky frontend patterns such as `eval`, `new Function`, `document.write`, direct `innerHTML`, `v-html` and remote script injection.
 
