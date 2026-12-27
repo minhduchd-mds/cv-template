@@ -1,14 +1,20 @@
 # CV Studio
 
-Một hồ sơ cho cả CV in và portfolio trên web.
+Một hồ sơ cá nhân, nhiều cách kể câu chuyện nghề nghiệp: CV A4, portfolio web và luyện phỏng vấn.
 
 **Vue · Vite · A4**　·　[Trang dự án](https://minhduchd-mds.github.io/cv-studio/)　·　[CI](https://github.com/minhduchd-mds/cv-template/actions)　·　[Mở CV Studio](https://minhduchd-mds.github.io/cv-template/)
 
 ## Trải nghiệm chính
 
-Nhập kinh nghiệm → Đổi mẫu trình bày → Kiểm tra trang A4.
+Nhập kinh nghiệm → Chọn cách trình bày → Kiểm tra A4 → Xuất PDF hoặc chuẩn bị phỏng vấn.
 
-> Kiểm tra ngắt trang và dấu tiếng Việt trước khi xuất PDF.
+- [CV Builder](https://minhduchd-mds.github.io/cv-template/#studio): 20 mẫu A4, chỉnh sửa/lưu hồ sơ trên thiết bị.
+- [Web Concepts](https://minhduchd-mds.github.io/cv-template/#concept-apple): 5 hướng trình bày portfolio.
+- [Interview Studio](https://minhduchd-mds.github.io/cv-template/#interview-studio): luyện phỏng vấn theo ngữ cảnh CV và JD.
+
+> Dữ liệu ví dụ là hư cấu. Dữ liệu hồ sơ lưu trong trình duyệt không được mã hóa; xem [SECURITY.md](SECURITY.md). Kiểm tra ngắt trang và dấu tiếng Việt trước khi xuất PDF.
+
+[Thiết kế & bằng chứng sản phẩm](DESIGN.md)
 
 ## Bắt đầu
 
@@ -43,7 +49,7 @@ GitHub Pages is the canonical and supported production deployment for this repos
 - Sass **1.104.0**
 - Playwright **1.63.0**
 - Lighthouse **13.4.1**
-- Node **22.23.2 LTS** in CI and Pages (`>=22.19.0` required by the project)
+- Node **22.23.4 LTS** in CI and Pages (`>=22.19.0` required by the project)
 - npm lockfile v3 + deterministic `npm ci` installs in CI and Pages
 
 ## Product surfaces
@@ -105,6 +111,6 @@ npm run test:e2e
 
 - GitHub Pages is the single production target.
 - Automatic Vercel Git deployments are disabled in `vercel.json` so the legacy Vercel integration cannot create misleading blocked deployment checks.
-- The custom Pages workflow builds Vite `dist` with Node 22.23.2 and `npm ci`.
+- The custom Pages workflow builds Vite `dist` with Node 22.23.4 and `npm ci`.
 - The build separately bundles the independent Interview Studio fallback into `dist/interview-studio/app.js` so its source imports resolve without exposing `src/` paths in production.
 - Canonical URL, Open Graph metadata, structured data, `robots.txt` and `sitemap.xml` all point to the GitHub Pages production URL.
