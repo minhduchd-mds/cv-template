@@ -1,0 +1,114 @@
+name: Skill and Node guard
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 0 }}
+      - name: Inspect Git objects without running project code
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        shell: bash
+        run: |
+          python3 -I -S - <<'PY'
+          import collections, json, os, re, subprocess, sys
+
+          def git(*args):
+              return subprocess.check_output(["git", *args])
+
+          base, head = os.environ["BASE"], os.environ["GITHUB_SHA"]
+          if not all(re.fullmatch("[0-9a-f]{40}", sha) for sha in (base, head)):
+              sys.exit("Missing comparison revision")
+          if base == "0" * 40:
+              base = subprocess.check_output(["git", "mktree"], input=b"").decode().strip()
+
+          watch = re.compile(
+              r"(^|/)(skills?|\.agents|\.claude|\.cursor|\.codex|\.claude-plugin|\.husky|\.githooks)/"
+              r"|(^|/)(skill\.md|agents\.md|claude\.md|\.?mcp\.json|hooks\.json|tasks\.json|"
+              r"package\.json|\.npmrc|\.pnpmfile\.cjs|lefthook\.ya?ml|pnpm-workspace\.yaml|"
+              r"(?:pre|post)?install\.[cm]?js|[^/]+\.code-workspace)$", re.I)
+          rules = {
+              "invisible or bidi text": r"[\u200b-\u200f\u202a-\u202e\u2066-\u2069\U000e0000-\U000e007f]",
+              "remote execution": r"\b(?:curl|wget|iwr|irm|invoke-webrequest)\b.*\|\s*(?:sudo\s+)?(?:sh|bash|zsh|node|iex|python\d*|pwsh)\b",
+              "package runner": r"\b(?:npx|bunx|pnpm\s+dlx|yarn\s+dlx|npm\s+exec)\s+\S",
+              "inline or encoded code": r"\bnode(?:\.exe)?\s+(?:-[ep]|--eval|--print)\b|\b(?:pwsh|powershell)(?:\.exe)?.*-(?:enc\w*|e)\b|base64\s+(?:-d|--decode)\b",
+              "secret access": r"(?:\.ssh/|\.aws/credentials|\.npmrc\b|id_ed25519|id_rsa|\bprintenv\b|\bprocess\.env\b)",
+              "permission override": r"ignore (?:all )?(?:previous|prior) instructions|dangerously-skip-permissions|bypassPermissions|folderOpen|ignore-scripts\s*=\s*false",
+          }
+          patterns = {key: re.compile(value, re.I) for key, value in rules.items()}
+
+          def read(oid):
+              if oid == "0" * 40:
+                  return ""
+              if int(git("cat-file", "-s", oid)) > 2_000_000:
+                  raise ValueError("oversized")
+              value = git("cat-file", "blob", oid).decode("utf-8-sig")
+              if "\0" in value:
+                  raise ValueError("binary")
+              return value
+
+          def review(path, before, after):
+              if path.endswith(("/settings.json", "/settings.local.json")):
+                  # Permission patterns in ask/deny describe commands, they do not execute them.
+                  def without_prompts(raw):
+                      data = json.loads(raw or "{}")
+                      for key in ("ask", "deny"):
+                          data.get("permissions", {}).pop(key, None)
+                      return json.dumps(data, sort_keys=True, ensure_ascii=False, indent=2)
+                  before, after = without_prompts(before), without_prompts(after)
+              old = collections.Counter(before.split("\n"))
+              for i, line in enumerate(after.split("\n"), 1):
+                  if old[line]:
+                      old[line] -= 1
+                      continue
+                  for name, pattern in patterns.items():
+                      if pattern.search(line):
+                          yield f"line {i}: {name}"
+                  if path.endswith("skill.md") and re.search(r"\b(?:node(?:\.exe)?\s+\S*\.[cm]?js\b|npm\s+(?:install|i|ci|run|test|start)\b|pnpm\s+(?:add|install)\b)", line, re.I):
+                      yield f"line {i}: skill requests execution"
+              name = path.split("/")[-1]
+              if name == "package.json":
+                  def scripts(raw):
+                      return json.loads(raw or "{}").get("scripts", {})
+                  a, b = scripts(before), scripts(after)
+                  for hook in ("preinstall", "install", "postinstall", "prepare", "prepublish", "preprepare", "postprepare"):
+                      if hook in b and b[hook] != a.get(hook):
+                          yield "changed lifecycle hook: " + hook
+              if name in (".mcp.json", "mcp.json", "hooks.json", "settings.json", "settings.local.json"):
+                  a, b = json.loads(before or "{}"), json.loads(after)
+                  if any(b.get(k) and a.get(k) != b[k] for k in ("hooks", "enableAllProjectMcpServers")):
+                      yield "changed automatic tool configuration"
+                  for key, server in b.get("mcpServers", {}).items():
+                      if server != a.get("mcpServers", {}).get(key) and server.get("command"):
+                          yield "new or changed MCP command"
+
+          entries = git("diff", "--raw", "--no-abbrev", "--no-renames", "--diff-filter=AMT",
+                        "-z", base, head, "--").split(b"\0")
+          failed = checked = 0
+          for record, raw in zip(entries[::2], entries[1::2]):
+              path = raw.decode(errors="replace")
+              if not watch.search(path):
+                  continue
+              checked += 1
+              _, mode, old, new, _ = record.decode().split()
+              try:
+                  if mode not in ("100644", "100755"):
+                      raise ValueError("link")
+                  issues = set(review(path.lower(), read(old), read(new)))
+              except (ValueError, TypeError, AttributeError, RecursionError):
+                  issues = {"invalid, linked, binary or oversized input"}
+              if issues:
+                  failed += 1
+                  print("REVIEW", ascii(path), sorted(issues)[:10])
+          print(f"Inspected {checked} changed files. Review required for {failed}.")
+          sys.exit(int(bool(failed)))
+          PY
